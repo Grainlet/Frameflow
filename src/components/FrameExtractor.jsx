@@ -2,16 +2,16 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import useLocalStorage from "../hooks/useLocalStorage";
 import { extractFrames } from "../utils/frameExtraction";
+import {
+  formatMinuteSecond,
+  maskMinuteSecond,
+  parseMinuteSecond
+} from "../utils/timeInput";
 
 export default function FrameExtractor({ file, duration, onComplete }) {
-  const [startTime, setStartTime] = useState("0");
-const [endTime, setEndTime] = useState(() =>
-  Number.isFinite(duration) ? duration.toFixed(3) : ""
-);
-  const [frameCount, setFrameCount] = useLocalStorage(
-    "frameflow.frameCount",
-    "12"
-  );
+  const [startTime, setStartTime] = useState("00:00");
+  const [endTime, setEndTime] = useState(() => formatMinuteSecond(duration));
+  const [frameCount, setFrameCount] = useLocalStorage("frameflow.frameCount", "12");
   const [isExtracting, setIsExtracting] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -21,23 +21,22 @@ const [endTime, setEndTime] = useState(() =>
     setError("");
     setStatus("");
 
-    const start = Number(startTime);
-    const end = Number(endTime);
+    const start = parseMinuteSecond(startTime);
+    const end = parseMinuteSecond(endTime);
     const count = Number(frameCount);
 
-    if (
-      !Number.isFinite(start) ||
-      !Number.isFinite(end) ||
-      start < 0 ||
-      end <= start ||
-      end > duration
-    ) {
-      setError("Enter a valid start and end time within the video duration.");
+    if (start === null || end === null) {
+      setError("Enter times in MM:SS format. Seconds must be between 00 and 59.");
+      return;
+    }
+
+    if (start >= end || end > duration) {
+      setError("Choose a valid range within the video duration.");
       return;
     }
 
     if (!Number.isInteger(count) || count < 1 || count > 100) {
-      setError("Choose a frame count between 1 and 100.");
+      setError("Choose between 1 and 100 frames.");
       return;
     }
 
@@ -52,7 +51,8 @@ const [endTime, setEndTime] = useState(() =>
         onStatus: setStatus
       });
 
-      onComplete(extracted);
+      await onComplete(extracted);
+      setStatus("Extraction complete.");
     } catch (processingError) {
       setError(processingError.message || "Frame extraction failed.");
       setStatus("");
@@ -66,7 +66,7 @@ const [endTime, setEndTime] = useState(() =>
       <header className="extractor-heading">
         <div>
           <h3>Extract frames</h3>
-          <p>Choose a section of your video and how many frames to extract.</p>
+          <p>Choose a section of your video and the number of frames.</p>
         </div>
       </header>
 
@@ -74,81 +74,63 @@ const [endTime, setEndTime] = useState(() =>
         <div className="extractor-fields">
           <label className="extractor-field">
             <span>START TIME</span>
-            <div className="field-input">
-              <input
-                type="number"
-                min="0"
-                max={duration || undefined}
-                step="0.001"
-                value={startTime}
-                onChange={(event) => setStartTime(event.target.value)}
-                disabled={isExtracting}
-                required
-              />
-              <span>SEC</span>
-            </div>
+            <input
+              className="time-input"
+              type="text"
+              inputMode="numeric"
+              maxLength={7}
+              placeholder="00:00"
+              value={startTime}
+              onChange={(event) => setStartTime(maskMinuteSecond(event.target.value))}
+              disabled={isExtracting}
+              required
+            />
           </label>
 
           <label className="extractor-field">
             <span>END TIME</span>
-            <div className="field-input">
-              <input
-                type="number"
-                min="0"
-                max={duration || undefined}
-                step="0.001"
-                value={endTime}
-                onChange={(event) => setEndTime(event.target.value)}
-                disabled={isExtracting}
-                required
-              />
-              <span>SEC</span>
-            </div>
+            <input
+              className="time-input"
+              type="text"
+              inputMode="numeric"
+              maxLength={7}
+              placeholder="00:00"
+              value={endTime}
+              onChange={(event) => setEndTime(maskMinuteSecond(event.target.value))}
+              disabled={isExtracting}
+              required
+            />
           </label>
 
           <label className="extractor-field">
             <span>NUMBER OF FRAMES</span>
-            <div className="field-input">
-              <input
-                type="number"
-                min="1"
-                max="100"
-                step="1"
-                value={frameCount}
-                onChange={(event) => setFrameCount(event.target.value)}
-                disabled={isExtracting}
-                required
-              />
-              <span>IMAGES</span>
-            </div>
+            <input
+              className="time-input"
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              value={frameCount}
+              onChange={(event) => setFrameCount(event.target.value)}
+              disabled={isExtracting}
+              required
+            />
           </label>
         </div>
 
         <p className="extractor-hint">
-          Frames are sampled evenly across the selected duration.
-          Maximum 100 frames per extraction.
+          Time format: minutes : seconds. Maximum 100 frames per extraction.
         </p>
 
         <div className="extractor-submit-row">
-          <button
-            className="extract-submit"
-            type="submit"
-            disabled={isExtracting || !duration}
-          >
+          <button className="extract-submit" type="submit" disabled={isExtracting}>
             <Download size={15} />
             {isExtracting ? "Processing..." : "Extract frames"}
           </button>
-
-          {status && (
-            <span className="extract-status" role="status">
-              {status}
-            </span>
-          )}
+          {status && <span className="extract-status" role="status">{status}</span>}
         </div>
 
-        {error && (
-          <p className="video-error" role="alert">{error}</p>
-        )}
+        {error && <p className="video-error" role="alert">{error}</p>}
       </form>
     </section>
   );

@@ -18,7 +18,7 @@ function waitForEvent(video, eventName, timeout = 20000) {
 
     const timer = setTimeout(() => {
       cleanup();
-      reject(new Error(`Video processing timed out while waiting for ${eventName}.`));
+      reject(new Error(`Timed out waiting for ${eventName}.`));
     }, timeout);
 
     video.addEventListener(eventName, onEvent, { once: true });
@@ -28,35 +28,25 @@ function waitForEvent(video, eventName, timeout = 20000) {
 
 async function waitForPresentedFrame(video) {
   if (typeof video.requestVideoFrameCallback === "function") {
-    return new Promise((resolve) => {
+    await new Promise((resolve) => {
       let completed = false;
-
-      const finish = (time) => {
+      const finish = () => {
         if (completed) return;
         completed = true;
         clearTimeout(fallback);
-        resolve(time);
+        resolve();
       };
 
-      const fallback = setTimeout(() => {
-        finish(video.currentTime);
-      }, 1000);
-
-      video.requestVideoFrameCallback((_, metadata) => {
-        finish(metadata.mediaTime ?? video.currentTime);
-      });
+      const fallback = setTimeout(finish, 1000);
+      video.requestVideoFrameCallback(finish);
     });
+  } else {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
   }
-
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  return video.currentTime;
 }
 
 async function seekVideo(video, timestamp) {
-  const target = Math.min(
-    Math.max(timestamp, 0),
-    Math.max(0, video.duration - 0.001)
-  );
+  const target = Math.min(Math.max(timestamp, 0), Math.max(0, video.duration - 0.001));
 
   if (Math.abs(video.currentTime - target) > 0.0005) {
     const seekPromise = waitForEvent(video, "seeked");
@@ -64,15 +54,18 @@ async function seekVideo(video, timestamp) {
     await seekPromise;
   }
 
-  if (video.readyState < 2) {
-    await waitForEvent(video, "loadeddata");
-  }
+  if (video.readyState < 2) await waitForEvent(video, "loadeddata");
+  await waitForPresentedFrame(video);
 
-  return waitForPresentedFrame(video);
+  return video.currentTime;
 }
 
-function captureCanvasFrame(video, canvas) {
+function captureCanvasFrame(video) {
   return new Promise((resolve, reject) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
     const context = canvas.getContext("2d");
 
     if (!context) {
@@ -80,28 +73,43 @@ function captureCanvasFrame(video, canvas) {
       return;
     }
 
-    try {
-      context.drawImage(
-        video,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      );
-    } catch {
-      reject(new Error("Could not capture this video frame."));
-      return;
-    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error("Could not export the captured frame."));
-        return;
-      }
+      canvas.width = 0;
+      canvas.height = 0;
 
-      resolve(blob);
+      if (!blob) reject(new Error("Could not export the captured frame."));
+      else resolve(blob);
     }, "image/png");
   });
+}
+
+function createFrameRecord(blob, timestamp, index) {
+  const id = `frame_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+
+  return {
+    id,
+    name: `frame-${String(index).padStart(3, "0")}-${Math.round(timestamp * 1000)}ms.png`,
+    blob,
+    url: URL.createObjectURL(blob),
+    timestamp,
+    requestedTimestamp: timestamp
+  };
+}
+
+export async function captureCurrentFrame(video) {
+  if (!video || video.readyState < 2 || !video.videoWidth) {
+    throw new Error("The video frame is not ready.");
+  }
+
+  if (video.seeking) await waitForEvent(video, "seeked");
+  await waitForPresentedFrame(video);
+
+  const timestamp = video.currentTime;
+  const blob = await captureCanvasFrame(video);
+
+  return createFrameRecord(blob, timestamp, 1);
 }
 
 export async function extractFrames({
@@ -111,12 +119,8 @@ export async function extractFrames({
   count,
   onStatus
 }) {
-  if (!file || !Number.isFinite(start) || !Number.isFinite(end)) {
-    throw new Error("Invalid video or extraction range.");
-  }
-
-  if (start < 0 || end <= start) {
-    throw new Error("The extraction range is invalid.");
+  if (!file || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) {
+    throw new Error("Please provide a valid extraction range.");
   }
 
   if (!Number.isInteger(count) || count < 1 || count > 100) {
@@ -125,7 +129,6 @@ export async function extractFrames({
 
   const sourceURL = URL.createObjectURL(file);
   const video = document.createElement("video");
-  const canvas = document.createElement("canvas");
   const frames = [];
 
   video.preload = "auto";
@@ -136,10 +139,8 @@ export async function extractFrames({
     onStatus?.("Loading video...");
 
     const metadataPromise = waitForEvent(video, "loadedmetadata");
-
     video.src = sourceURL;
     video.load();
-
     await metadataPromise;
 
     if (!Number.isFinite(video.duration) || end > video.duration + 0.001) {
@@ -150,9 +151,6 @@ export async function extractFrames({
       throw new Error("The video has no accessible image dimensions.");
     }
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-
     if (video.readyState < 2) {
       onStatus?.("Preparing video decoder...");
       await waitForEvent(video, "loadeddata");
@@ -161,26 +159,17 @@ export async function extractFrames({
     for (let index = 0; index < count; index++) {
       const timestamp = count === 1
         ? (start + end) / 2
-        : start + (index * (end - start) / count);
+        : start + index * ((end - start) / count);
 
       onStatus?.(`Extracting frame ${index + 1} of ${count}...`);
 
       const actualTimestamp = await seekVideo(video, timestamp);
-      const blob = await captureCanvasFrame(video, canvas);
-      const url = URL.createObjectURL(blob);
+      const blob = await captureCanvasFrame(video);
 
-      frames.push({
-        id: `${Date.now()}_${index}`,
-        name: `frame-${String(index + 1).padStart(3, "0")}.png`,
-        blob,
-        url,
-        timestamp: actualTimestamp,
-        requestedTimestamp: timestamp
-      });
+      frames.push(createFrameRecord(blob, actualTimestamp, index + 1));
     }
 
     onStatus?.("Extraction complete.");
-
     return frames;
   } catch (error) {
     frames.forEach((frame) => URL.revokeObjectURL(frame.url));
@@ -190,7 +179,5 @@ export async function extractFrames({
     video.removeAttribute("src");
     video.load();
     URL.revokeObjectURL(sourceURL);
-    canvas.width = 0;
-    canvas.height = 0;
   }
 }

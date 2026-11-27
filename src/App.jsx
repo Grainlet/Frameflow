@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import VideoWorkspace from "./components/VideoWorkspace";
 
 const features = [
@@ -75,14 +75,20 @@ function Features() {
   );
 }
 
+
 function Footer() {
   return (
-    <footer className="site-footer" id="footer">
-      <span>FRAMEFLOW © 2026</span>
-      <span>Made for every frame.</span>
+    <footer className="site-footer">
+      <span>© {new Date().getFullYear()} FRAMEFLOW</span>
+      <span>BUILT BY <strong>GOKUL S</strong></span>
+      <a href="https://github.com/Grainlet" target="_blank" rel="noopener noreferrer" aria-label="Gokul's GitHub profile">
+        <span>GitHub</span>
+        <ArrowUpRight size={15} />
+      </a>
     </footer>
   );
 }
+
 
 export default function App() {
   return (
