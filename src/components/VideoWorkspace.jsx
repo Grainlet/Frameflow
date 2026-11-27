@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { X } from "lucide-react";
 import UploadArea from "./UploadArea";
+import FrameExtractor from "./FrameExtractor";
+import FrameGallery from "./FrameGallery";
 import useVideo from "../hooks/useVideo";
-import useFrameNavigation from "../hooks/useFrameNavigation";
-import { formatDuration, formatFileSize, formatTimestamp } from "../utils/videoMetadata";
-import { downloadCurrentFrame } from "../utils/frameCapture";
-
-const FRAME_RATES = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60];
+import { formatDuration, formatFileSize } from "../utils/videoMetadata";
+import { downloadFramesAsZip } from "../utils/exportFrames";
 
 export default function VideoWorkspace() {
-  const videoRef = useRef(null);
-  const [captureMessage, setCaptureMessage] = useState("");
-
   const {
     video,
     metadata,
@@ -23,52 +19,61 @@ export default function VideoWorkspace() {
     clearVideo
   } = useVideo();
 
-  const {
-    currentTime,
-    duration,
-    frameRate,
-    setFrameRate,
-    seekTo,
-    stepFrame
-  } = useFrameNavigation(videoRef, video?.url);
+  const [activeTab, setActiveTab] = useState("extract");
+  const [frames, setFrames] = useState([]);
+  const [isZipping, setIsZipping] = useState(false);
+  const [galleryError, setGalleryError] = useState("");
+  const frameUrls = useRef([]);
 
   useEffect(() => {
-    if (!video) return;
+    return () => {
+      frameUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
 
-    function handleKeyboard(event) {
-      const target = event.target;
-      const tag = target?.tagName?.toLowerCase();
+  function clearGallery() {
+    frameUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    frameUrls.current = [];
+    setFrames([]);
+  }
 
-      if (
-        ["input", "textarea", "select"].includes(tag) ||
-        target?.isContentEditable
-      ) return;
-
-      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        event.preventDefault();
-
-        const direction = event.key === "ArrowLeft" ? -1 : 1;
-        stepFrame(direction, event.shiftKey ? 10 : 1);
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyboard);
-
-    return () => window.removeEventListener("keydown", handleKeyboard);
-  }, [video?.url, stepFrame]);
-
-  async function handleCapture() {
-    try {
-      await downloadCurrentFrame(videoRef.current);
-      setCaptureMessage("Frame saved as PNG.");
-    } catch (captureError) {
-      setCaptureMessage(captureError.message);
+  function handleFileSelected(file) {
+    if (loadVideo(file)) {
+      clearGallery();
+      setActiveTab("extract");
+      setGalleryError("");
     }
   }
 
   function handleRemoveVideo() {
+    clearGallery();
     clearVideo();
-    setCaptureMessage("");
+    setActiveTab("extract");
+    setGalleryError("");
+  }
+
+  function handleExtractionComplete(extractedFrames) {
+    const previousUrls = frameUrls.current;
+
+    frameUrls.current = extractedFrames.map((frame) => frame.url);
+    setFrames(extractedFrames);
+    setGalleryError("");
+    setActiveTab("gallery");
+
+    previousUrls.forEach((url) => URL.revokeObjectURL(url));
+  }
+
+  async function handleDownloadAll() {
+    setGalleryError("");
+    setIsZipping(true);
+
+    try {
+      await downloadFramesAsZip(frames);
+    } catch (downloadError) {
+      setGalleryError(downloadError.message);
+    } finally {
+      setIsZipping(false);
+    }
   }
 
   return (
@@ -84,7 +89,7 @@ export default function VideoWorkspace() {
           </header>
 
           <UploadArea
-            onFileSelected={loadVideo}
+            onFileSelected={handleFileSelected}
             recentVideo={recentVideo}
           />
 
@@ -99,154 +104,110 @@ export default function VideoWorkspace() {
             </div>
 
             <div className="workspace-actions">
-              <UploadArea compact onFileSelected={loadVideo} />
+              <UploadArea compact onFileSelected={handleFileSelected} />
 
               <button
                 className="remove-video-button"
                 type="button"
                 onClick={handleRemoveVideo}
                 aria-label="Remove video"
-                title="Remove video"
               >
                 <X size={17} />
               </button>
             </div>
           </header>
 
-          <div className="video-layout">
-            <section className="video-main" aria-label="Video preview and navigation">
-              <figure className="video-figure">
-                <video
-                  ref={videoRef}
-                  key={video.url}
-                  className="video-player"
-                  src={video.url}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  onLoadedMetadata={handleMetadataLoaded}
-                  onError={handlePlaybackError}
-                />
-                <figcaption>{video.file.name}</figcaption>
-              </figure>
+          <nav className="workspace-tabs" aria-label="Video tools">
+            <button
+              type="button"
+              className={`workspace-tab${activeTab === "extract" ? " active" : ""}`}
+              aria-pressed={activeTab === "extract"}
+              onClick={() => setActiveTab("extract")}
+            >
+              Extract frames
+            </button>
 
-              <section className="frame-controls" aria-label="Frame navigation">
-                <div className="frame-control-header">
-                  <span>FRAME POSITION</span>
-                  <div className="timecode">
-                    <strong>{formatTimestamp(currentTime)}</strong>
-                    <span> / {formatTimestamp(duration)}</span>
-                  </div>
-                </div>
+            <button
+              type="button"
+              className={`workspace-tab${activeTab === "gallery" ? " active" : ""}`}
+              aria-pressed={activeTab === "gallery"}
+              onClick={() => setActiveTab("gallery")}
+            >
+              Gallery <span>{frames.length}</span>
+            </button>
+          </nav>
 
-                <input
-                  className="seek-range"
-                  type="range"
-                  min="0"
-                  max={duration}
-                  step={Math.max(0.001, 1 / frameRate / 10)}
-                  value={Math.min(currentTime, duration)}
-                  onChange={(event) => seekTo(Number(event.target.value))}
-                  disabled={!metadata || duration <= 0}
-                  aria-label="Seek video position"
-                />
+          {activeTab === "extract" ? (
+            <div className="video-layout">
+              <section className="video-main">
+                <figure className="video-figure">
+                  <video
+                    key={video.url}
+                    className="video-player"
+                    src={video.url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    onLoadedMetadata={handleMetadataLoaded}
+                    onError={handlePlaybackError}
+                  />
+                  <figcaption>{video.file.name}</figcaption>
+                </figure>
 
-                <div className="frame-control-footer">
-                  <div className="step-controls">
-                    <button
-                      type="button"
-                      className="step-button"
-                      onClick={() => stepFrame(-1)}
-                      disabled={!metadata || currentTime <= 0}
-                      title="Previous frame (Left Arrow)"
-                      aria-label="Previous frame"
-                    >
-                      <ChevronLeft size={19} />
-                      <span>Previous</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="step-button"
-                      onClick={() => stepFrame(1)}
-                      disabled={!metadata || currentTime >= duration}
-                      title="Next frame (Right Arrow)"
-                      aria-label="Next frame"
-                    >
-                      <span>Next</span>
-                      <ChevronRight size={19} />
-                    </button>
-                  </div>
-
-                  <label className="frame-rate-control">
-                    <span>STEP RATE</span>
-                    <select
-                      value={frameRate}
-                      onChange={(event) => setFrameRate(Number(event.target.value))}
-                    >
-                      {FRAME_RATES.map((rate) => (
-                        <option value={rate} key={rate}>
-                          {rate} FPS
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-
-                <div className="frame-control-bottom">
-                  <span className="shortcut-hint">
-                    ← / → Step one frame · Shift + ← / → Step ten
-                  </span>
-
-                  <button
-                    type="button"
-                    className="capture-button"
-                    onClick={handleCapture}
-                    disabled={!metadata}
-                  >
-                    <Download size={15} />
-                    Save frame
-                  </button>
-                </div>
-
-                {captureMessage && (
-                  <p className="capture-status" role="status">
-                    {captureMessage}
-                  </p>
-                )}
+                {metadata && Number.isFinite(metadata.duration) && metadata.duration > 0 ? (
+  <FrameExtractor
+    key={video.url}
+    file={video.file}
+    duration={metadata.duration}
+    onComplete={handleExtractionComplete}
+  />
+) : (
+  <p className="extract-status">Loading video metadata...</p>
+)}
               </section>
-            </section>
 
-            <aside className="video-information">
-              <h3>VIDEO DETAILS</h3>
+              <aside className="video-information">
+                <h3>VIDEO DETAILS</h3>
 
-              <dl className="metadata-list">
-                <div>
-                  <dt>DURATION</dt>
-                  <dd>{metadata ? formatDuration(metadata.duration) : "Reading..."}</dd>
-                </div>
+                <dl className="metadata-list">
+                  <div>
+                    <dt>DURATION</dt>
+                    <dd>
+                      {metadata
+                        ? formatDuration(metadata.duration)
+                        : "Reading..."}
+                    </dd>
+                  </div>
 
-                <div>
-                  <dt>RESOLUTION</dt>
-                  <dd>
-                    {metadata
-                      ? `${metadata.width} × ${metadata.height}`
-                      : "Reading..."}
-                  </dd>
-                </div>
+                  <div>
+                    <dt>RESOLUTION</dt>
+                    <dd>
+                      {metadata
+                        ? `${metadata.width} × ${metadata.height}`
+                        : "Reading..."}
+                    </dd>
+                  </div>
 
-                <div>
-                  <dt>FILE SIZE</dt>
-                  <dd>{formatFileSize(video.file.size)}</dd>
-                </div>
+                  <div>
+                    <dt>FILE SIZE</dt>
+                    <dd>{formatFileSize(video.file.size)}</dd>
+                  </div>
 
-                <div>
-                  <dt>FORMAT</dt>
-                  <dd>{video.file.name.split(".").pop().toUpperCase()}</dd>
-                </div>
-              </dl>
-            </aside>
-          </div>
+                  <div>
+                    <dt>FORMAT</dt>
+                    <dd>{video.file.name.split(".").pop().toUpperCase()}</dd>
+                  </div>
+                </dl>
+              </aside>
+            </div>
+          ) : (
+            <FrameGallery
+              frames={frames}
+              onDownloadAll={handleDownloadAll}
+              isZipping={isZipping}
+              error={galleryError}
+            />
+          )}
 
           {error && <p className="video-error" role="alert">{error}</p>}
         </>
