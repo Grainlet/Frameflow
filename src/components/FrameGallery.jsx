@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   Download,
@@ -25,6 +24,10 @@ export default function FrameGallery({
   const [exportResolution, setExportResolution] = useState("original");
   const [exportQuality, setExportQuality] = useState(90);
 
+  const [pendingExport, setPendingExport] = useState(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+
   const sortedFrames = useMemo(() => {
     return [...frames].sort((a, b) =>
       sortOrder === "oldest"
@@ -43,7 +46,9 @@ export default function FrameGallery({
   const frameCount = sortedFrames.length;
 
   const previewFrame =
-    previewIndex !== null ? sortedFrames[previewIndex] ?? null : null;
+    previewIndex !== null
+      ? sortedFrames[previewIndex] ?? null
+      : null;
 
   const exportSettings = {
     format: exportFormat,
@@ -51,14 +56,24 @@ export default function FrameGallery({
     quality: exportQuality
   };
 
-  // Full-screen preview keyboard controls.
+  // Preview keyboard controls and Escape handling.
   useEffect(() => {
-    if (previewIndex === null || frameCount === 0) return;
+    if (previewIndex === null && !pendingExport) return;
 
     function handleKeyDown(event) {
       if (event.key === "Escape") {
-        setPreviewIndex(null);
+        if (pendingExport) {
+          if (!isExporting) {
+            setPendingExport(null);
+          }
+        } else {
+          setPreviewIndex(null);
+        }
+
+        return;
       }
+
+      if (pendingExport) return;
 
       if (event.key === "ArrowLeft") {
         event.preventDefault();
@@ -90,7 +105,7 @@ export default function FrameGallery({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [previewIndex, frameCount]);
+  }, [previewIndex, frameCount, pendingExport, isExporting]);
 
   function toggleFrame(id) {
     setSelectedIds((previous) => {
@@ -147,6 +162,43 @@ export default function FrameGallery({
     setPreviewIndex(index);
   }
 
+  function openExportSettings(request) {
+    if (isZipping || isExporting) return;
+
+    setExportError("");
+    setPendingExport(request);
+  }
+
+  async function confirmExport() {
+    if (!pendingExport || isExporting || isZipping) return;
+
+    const request = pendingExport;
+
+    setIsExporting(true);
+    setExportError("");
+
+    try {
+      if (request.type === "single") {
+        await onDownloadSingle(request.frame, exportSettings);
+      } else {
+        await onDownload(request.frames, exportSettings);
+      }
+
+      setPendingExport(null);
+    } catch (exportingError) {
+      setExportError(
+        exportingError.message || "The export could not be completed."
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  const exportCount =
+    pendingExport?.type === "single"
+      ? 1
+      : pendingExport?.frames.length ?? 0;
+
   return (
     <section className="frame-gallery">
       <header className="gallery-header">
@@ -189,60 +241,6 @@ export default function FrameGallery({
         </div>
       ) : (
         <>
-          {/* Export settings */}
-
-          <div className="gallery-export-settings">
-            <label>
-              <span>FORMAT</span>
-
-              <select
-                value={exportFormat}
-                onChange={(event) =>
-                  setExportFormat(event.target.value)
-                }
-              >
-                <option value="png">PNG</option>
-                <option value="jpg">JPG</option>
-              </select>
-            </label>
-
-            <label>
-              <span>RESOLUTION</span>
-
-              <select
-                value={exportResolution}
-                onChange={(event) =>
-                  setExportResolution(event.target.value)
-                }
-              >
-                <option value="original">Original</option>
-                <option value="high">High · 1920px</option>
-                <option value="medium">Medium · 1280px</option>
-                <option value="low">Low · 720px</option>
-              </select>
-            </label>
-
-            <label className="export-quality">
-              <span>
-                JPG QUALITY <strong>{exportQuality}%</strong>
-              </span>
-
-              <input
-                type="range"
-                min="50"
-                max="100"
-                step="5"
-                value={exportQuality}
-                disabled={exportFormat !== "jpg"}
-                onChange={(event) =>
-                  setExportQuality(Number(event.target.value))
-                }
-              />
-            </label>
-          </div>
-
-          {/* Gallery toolbar */}
-
           <div className="gallery-toolbar">
             <button type="button" onClick={toggleAll}>
               {allSelected ? "Deselect all" : "Select all"}
@@ -252,9 +250,16 @@ export default function FrameGallery({
               <button
                 className="gallery-action"
                 type="button"
-                disabled={!selectedFrames.length || isZipping}
+                disabled={
+                  !selectedFrames.length ||
+                  isZipping ||
+                  isExporting
+                }
                 onClick={() =>
-                  onDownload(selectedFrames, exportSettings)
+                  openExportSettings({
+                    type: "multiple",
+                    frames: selectedFrames
+                  })
                 }
               >
                 <Download size={14} />
@@ -264,9 +269,12 @@ export default function FrameGallery({
               <button
                 className="gallery-action"
                 type="button"
-                disabled={isZipping}
+                disabled={isZipping || isExporting}
                 onClick={() =>
-                  onDownload(sortedFrames, exportSettings)
+                  openExportSettings({
+                    type: "multiple",
+                    frames: sortedFrames
+                  })
                 }
               >
                 Download all
@@ -275,7 +283,11 @@ export default function FrameGallery({
               <button
                 className="gallery-delete"
                 type="button"
-                disabled={!selectedFrames.length || isZipping}
+                disabled={
+                  !selectedFrames.length ||
+                  isZipping ||
+                  isExporting
+                }
                 onClick={handleDelete}
               >
                 <Trash2 size={14} />
@@ -283,8 +295,6 @@ export default function FrameGallery({
               </button>
             </div>
           </div>
-
-          {/* Frame grid */}
 
           <ul className="frame-grid">
             {sortedFrames.map((frame, index) => {
@@ -333,9 +343,12 @@ export default function FrameGallery({
                       <button
                         type="button"
                         className="frame-download"
-                        disabled={isZipping}
+                        disabled={isZipping || isExporting}
                         onClick={() =>
-                          onDownloadSingle(frame, exportSettings)
+                          openExportSettings({
+                            type: "single",
+                            frame
+                          })
                         }
                         aria-label={`Download frame ${index + 1}`}
                       >
@@ -351,7 +364,6 @@ export default function FrameGallery({
       )}
 
       {/* Full-screen image preview */}
-
       {previewFrame && (
         <div
           className="frame-lightbox"
@@ -398,9 +410,7 @@ export default function FrameGallery({
 
               <img
                 src={previewFrame.url}
-                alt={`Frame at ${formatTimestamp(
-                  previewFrame.timestamp
-                )}`}
+                alt={`Frame at ${formatTimestamp(previewFrame.timestamp)}`}
               />
 
               <button
@@ -422,9 +432,12 @@ export default function FrameGallery({
               <button
                 type="button"
                 className="frame-lightbox-download"
-                disabled={isZipping}
+                disabled={isZipping || isExporting}
                 onClick={() =>
-                  onDownloadSingle(previewFrame, exportSettings)
+                  openExportSettings({
+                    type: "single",
+                    frame: previewFrame
+                  })
                 }
               >
                 <Download size={15} />
@@ -432,6 +445,142 @@ export default function FrameGallery({
               </button>
             </footer>
           </div>
+        </div>
+      )}
+
+      {/* Export settings modal */}
+      {pendingExport && (
+        <div
+          className="export-modal-backdrop"
+          onMouseDown={(event) => {
+            if (
+              event.target === event.currentTarget &&
+              !isExporting
+            ) {
+              setPendingExport(null);
+            }
+          }}
+        >
+          <section
+            className="export-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="export-modal-title"
+          >
+            <header className="export-modal-header">
+              <div>
+                <span>FRAMEFLOW EXPORT</span>
+                <h3 id="export-modal-title">Export settings</h3>
+
+                <p>
+                  {pendingExport.type === "single"
+                    ? "One frame is ready to export."
+                    : `${exportCount} frames are ready to export.`}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="export-modal-close"
+                onClick={() => setPendingExport(null)}
+                disabled={isExporting}
+                aria-label="Close export settings"
+              >
+                <X size={19} />
+              </button>
+            </header>
+
+            <div className="export-modal-fields">
+              <label>
+                <span>FILE FORMAT</span>
+
+                <select
+                  value={exportFormat}
+                  onChange={(event) =>
+                    setExportFormat(event.target.value)
+                  }
+                  disabled={isExporting}
+                >
+                  <option value="png">PNG · Lossless</option>
+                  <option value="jpg">JPEG · Smaller file</option>
+                </select>
+              </label>
+
+              <label>
+                <span>OUTPUT RESOLUTION</span>
+
+                <select
+                  value={exportResolution}
+                  onChange={(event) =>
+                    setExportResolution(event.target.value)
+                  }
+                  disabled={isExporting}
+                >
+                  <option value="original">Original resolution</option>
+                  <option value="high">High · 1920px max</option>
+                  <option value="medium">Medium · 1280px max</option>
+                  <option value="low">Low · 720px max</option>
+                </select>
+              </label>
+
+              <label className="export-modal-quality">
+                <span>
+                  JPEG QUALITY <strong>{exportQuality}%</strong>
+                </span>
+
+                <input
+                  type="range"
+                  min="50"
+                  max="100"
+                  step="5"
+                  value={exportQuality}
+                  disabled={exportFormat !== "jpg" || isExporting}
+                  onChange={(event) =>
+                    setExportQuality(Number(event.target.value))
+                  }
+                />
+
+                <small>
+                  Only applies when JPEG is selected.
+                </small>
+              </label>
+            </div>
+
+            {exportError && (
+              <p
+                className="video-error export-modal-error"
+                role="alert"
+              >
+                {exportError}
+              </p>
+            )}
+
+            <footer className="export-modal-footer">
+              <button
+                type="button"
+                className="export-cancel-button"
+                onClick={() => setPendingExport(null)}
+                disabled={isExporting}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="extract-submit export-confirm-button"
+                onClick={confirmExport}
+                disabled={isExporting || isZipping}
+              >
+                <Download size={14} />
+
+                {isExporting || isZipping
+                  ? "Preparing..."
+                  : pendingExport.type === "single"
+                    ? "Download frame"
+                    : `Download ${exportCount} frames`}
+              </button>
+            </footer>
+          </section>
         </div>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import VideoWorkspace from "./components/VideoWorkspace";
 
@@ -8,12 +9,39 @@ const features = [
   { number: "04", title: "QUICK EXPORT", className: "green" }
 ];
 
+function IntroAnimation({ onFinish, onError, isExiting, onAnimationEnd }) {
+  return (
+    <div
+      className={`intro-overlay${isExiting ? " is-exiting" : ""}`}
+      aria-label="FRAMEFLOW introduction"
+      onAnimationEnd={onAnimationEnd}
+    >
+      <video
+        className="intro-video"
+        src="/assets/FrameFlow.mp4"
+        autoPlay
+        muted
+        playsInline
+        preload="auto"
+        controls={false}
+        disablePictureInPicture
+        onEnded={onFinish}
+        onError={onError}
+        aria-label="FRAMEFLOW intro animation"
+      />
+    </div>
+  );
+}
+
 function Header() {
   return (
     <header className="site-header">
       <a className="brand" href="/" aria-label="FRAMEFLOW home">
-        <span>FRAME<br />FLOW</span>
-        <span className="brand-mark">+</span>
+        <img
+          className="brand-logo"
+          src="/assets/FrameFlow.svg"
+          alt="FRAMEFLOW"
+        />
       </a>
 
       <nav aria-label="Main navigation">
@@ -75,13 +103,17 @@ function Features() {
   );
 }
 
-
 function Footer() {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" id="footer">
       <span>© {new Date().getFullYear()} FRAMEFLOW</span>
       <span>BUILT BY <strong>GOKUL S</strong></span>
-      <a href="https://github.com/Grainlet" target="_blank" rel="noopener noreferrer" aria-label="Gokul's GitHub profile">
+      <a
+        href="https://github.com/Grainlet"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Gokul's GitHub profile"
+      >
         <span>GitHub</span>
         <ArrowUpRight size={15} />
       </a>
@@ -89,18 +121,42 @@ function Footer() {
   );
 }
 
-
 export default function App() {
+  // The intro plays on each fresh page load.
+  // A failed or missing video is skipped.
+  const [introState, setIntroState] = useState("playing");
+
+  function finishIntro() {
+    setIntroState("exiting");
+  }
+
   return (
-    <div className="app-shell">
-      <Header />
-      <main>
-        <Hero />
-        <FeatureStrip />
-        <Features />
-        <VideoWorkspace />
-      </main>
-      <Footer />
-    </div>
+    <>
+      {introState !== "done" && (
+        <IntroAnimation
+          isExiting={introState === "exiting"}
+          onFinish={finishIntro}
+          onError={() => setIntroState("done")}
+          onAnimationEnd={() => {
+            if (introState === "exiting") {
+              setIntroState("done");
+            }
+          }}
+        />
+      )}
+
+      <div className="app-shell">
+        <Header />
+
+        <main>
+          <Hero />
+          <FeatureStrip />
+          <Features />
+          <VideoWorkspace />
+        </main>
+
+        <Footer />
+      </div>
+    </>
   );
 }

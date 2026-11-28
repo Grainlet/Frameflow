@@ -430,7 +430,6 @@ export default function VideoWorkspace() {
             />
           )}
 
-          {/* Single-frame capture */}
 
           {activeTab === "single" && metadata && (
             <SingleFrameCapture

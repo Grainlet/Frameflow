@@ -16,8 +16,59 @@ export default function FrameExtractor({ file, duration, onComplete }) {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
 
+  const safeDuration =
+    Number.isFinite(duration) && duration > 0 ? duration : 0;
+
+  const parsedStart = parseMinuteSecond(startTime);
+  const parsedEnd = parseMinuteSecond(endTime);
+
+  const startValue = Math.min(
+    safeDuration,
+    Math.max(0, parsedStart ?? 0)
+  );
+
+  const endValue = Math.min(
+    safeDuration,
+    Math.max(0, parsedEnd ?? safeDuration)
+  );
+
+  const minimumGap = Math.min(1, safeDuration);
+
+  const startPercent = safeDuration
+    ? (startValue / safeDuration) * 100
+    : 0;
+
+  const endPercent = safeDuration
+    ? (endValue / safeDuration) * 100
+    : 100;
+
+  function handleStartSlider(event) {
+    const next = Number(event.target.value);
+    const latestEnd = parseMinuteSecond(endTime) ?? safeDuration;
+
+    const clamped = Math.max(
+      0,
+      Math.min(next, latestEnd - minimumGap)
+    );
+
+    setStartTime(formatMinuteSecond(clamped));
+  }
+
+  function handleEndSlider(event) {
+    const next = Number(event.target.value);
+    const latestStart = parseMinuteSecond(startTime) ?? 0;
+
+    const clamped = Math.min(
+      safeDuration,
+      Math.max(next, latestStart + minimumGap)
+    );
+
+    setEndTime(formatMinuteSecond(clamped));
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
+
     setError("");
     setStatus("");
 
@@ -26,7 +77,9 @@ export default function FrameExtractor({ file, duration, onComplete }) {
     const count = Number(frameCount);
 
     if (start === null || end === null) {
-      setError("Enter times in MM:SS format. Seconds must be between 00 and 59.");
+      setError(
+        "Enter times in MM:SS format. Seconds must be between 00 and 59."
+      );
       return;
     }
 
@@ -54,7 +107,9 @@ export default function FrameExtractor({ file, duration, onComplete }) {
       await onComplete(extracted);
       setStatus("Extraction complete.");
     } catch (processingError) {
-      setError(processingError.message || "Frame extraction failed.");
+      setError(
+        processingError.message || "Frame extraction failed."
+      );
       setStatus("");
     } finally {
       setIsExtracting(false);
@@ -66,14 +121,76 @@ export default function FrameExtractor({ file, duration, onComplete }) {
       <header className="extractor-heading">
         <div>
           <h3>Extract frames</h3>
-          <p>Choose a section of your video and the number of frames.</p>
+          <p>
+            Choose a section of your video and the number of frames.
+          </p>
         </div>
       </header>
 
       <form onSubmit={handleSubmit}>
+        <div className="extract-range-block">
+          <div className="extract-range-heading">
+            <span>SELECT VIDEO RANGE</span>
+
+            <span className="extract-range-duration">
+              {formatMinuteSecond(safeDuration)}
+            </span>
+          </div>
+
+          <div
+            className="extract-range-slider"
+            aria-label="Video extraction range"
+          >
+            <div className="extract-range-track" />
+
+            <div
+              className="extract-range-selection"
+              style={{
+                left: `${startPercent}%`,
+                width: `${Math.max(0, endPercent - startPercent)}%`
+              }}
+            />
+
+            <input
+              className="extract-range-handle extract-range-start"
+              type="range"
+              min="0"
+              max={safeDuration || 1}
+              step={safeDuration < 1 ? 0.1 : 1}
+              value={startValue}
+              onChange={handleStartSlider}
+              disabled={isExtracting || !safeDuration}
+              aria-label="Extraction start time"
+            />
+
+            <input
+              className="extract-range-handle extract-range-end"
+              type="range"
+              min="0"
+              max={safeDuration || 1}
+              step={safeDuration < 1 ? 0.1 : 1}
+              value={endValue}
+              onChange={handleEndSlider}
+              disabled={isExtracting || !safeDuration}
+              aria-label="Extraction end time"
+            />
+          </div>
+
+          <div className="extract-range-values">
+            <span>
+              START <strong>{formatMinuteSecond(startValue)}</strong>
+            </span>
+
+            <span>
+              END <strong>{formatMinuteSecond(endValue)}</strong>
+            </span>
+          </div>
+        </div>
+
         <div className="extractor-fields">
           <label className="extractor-field">
             <span>START TIME</span>
+
             <input
               className="time-input"
               type="text"
@@ -81,7 +198,9 @@ export default function FrameExtractor({ file, duration, onComplete }) {
               maxLength={7}
               placeholder="00:00"
               value={startTime}
-              onChange={(event) => setStartTime(maskMinuteSecond(event.target.value))}
+              onChange={(event) =>
+                setStartTime(maskMinuteSecond(event.target.value))
+              }
               disabled={isExtracting}
               required
             />
@@ -89,6 +208,7 @@ export default function FrameExtractor({ file, duration, onComplete }) {
 
           <label className="extractor-field">
             <span>END TIME</span>
+
             <input
               className="time-input"
               type="text"
@@ -96,7 +216,9 @@ export default function FrameExtractor({ file, duration, onComplete }) {
               maxLength={7}
               placeholder="00:00"
               value={endTime}
-              onChange={(event) => setEndTime(maskMinuteSecond(event.target.value))}
+              onChange={(event) =>
+                setEndTime(maskMinuteSecond(event.target.value))
+              }
               disabled={isExtracting}
               required
             />
@@ -104,6 +226,7 @@ export default function FrameExtractor({ file, duration, onComplete }) {
 
           <label className="extractor-field">
             <span>NUMBER OF FRAMES</span>
+
             <input
               className="time-input"
               type="number"
@@ -119,18 +242,32 @@ export default function FrameExtractor({ file, duration, onComplete }) {
         </div>
 
         <p className="extractor-hint">
-          Time format: minutes : seconds. Maximum 100 frames per extraction.
+          Drag either handle to adjust the range, or enter exact times below.
+          Maximum 100 frames per extraction.
         </p>
 
         <div className="extractor-submit-row">
-          <button className="extract-submit" type="submit" disabled={isExtracting}>
+          <button
+            className="extract-submit"
+            type="submit"
+            disabled={isExtracting}
+          >
             <Download size={15} />
             {isExtracting ? "Processing..." : "Extract frames"}
           </button>
-          {status && <span className="extract-status" role="status">{status}</span>}
+
+          {status && (
+            <span className="extract-status" role="status">
+              {status}
+            </span>
+          )}
         </div>
 
-        {error && <p className="video-error" role="alert">{error}</p>}
+        {error && (
+          <p className="video-error" role="alert">
+            {error}
+          </p>
+        )}
       </form>
     </section>
   );
