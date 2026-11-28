@@ -18,7 +18,7 @@ function IntroAnimation({ onFinish, onError, isExiting, onAnimationEnd }) {
     >
       <video
         className="intro-video"
-        src="assets/FrameFlow.mp4"
+        src="/assets/FrameFlow.mp4"
         autoPlay
         muted
         playsInline
@@ -39,7 +39,7 @@ function Header() {
       <a className="brand" href="/" aria-label="FRAMEFLOW home">
         <img
           className="brand-logo"
-          src="assets/FrameFlow.svg"
+          src="/assets/FrameFlow.svg"
           alt="FRAMEFLOW"
         />
       </a>
