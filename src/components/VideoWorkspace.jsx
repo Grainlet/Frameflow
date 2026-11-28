@@ -1,13 +1,28 @@
+
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+
 import UploadArea from "./UploadArea";
 import FrameExtractor from "./FrameExtractor";
 import SingleFrameCapture from "./SingleFrameCapture";
 import FrameGallery from "./FrameGallery";
+
 import useVideo from "../hooks/useVideo";
-import { formatDuration, formatFileSize } from "../utils/videoMetadata";
-import { captureCurrentFrame } from "../utils/frameExtraction";
-import { downloadFramesAsZip } from "../utils/exportFrames";
+
+import {
+  formatDuration,
+  formatFileSize
+} from "../utils/videoMetadata";
+
+import {
+  captureCurrentFrame
+} from "../utils/frameExtraction";
+
+import {
+  downloadFramesAsZip,
+  downloadFrame
+} from "../utils/exportFrames";
+
 import {
   getVideoKey,
   saveFrameRecords,
@@ -40,7 +55,10 @@ export default function VideoWorkspace() {
   const [captureStatus, setCaptureStatus] = useState("");
 
   function releaseFrameURLs() {
-    frameUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    frameUrls.current.forEach((url) => {
+      URL.revokeObjectURL(url);
+    });
+
     frameUrls.current.clear();
   }
 
@@ -52,7 +70,11 @@ export default function VideoWorkspace() {
   useEffect(() => {
     return () => {
       restoreToken.current++;
-      frameUrls.current.forEach((url) => URL.revokeObjectURL(url));
+
+      frameUrls.current.forEach((url) => {
+        URL.revokeObjectURL(url);
+      });
+
       frameUrls.current.clear();
     };
   }, []);
@@ -61,7 +83,9 @@ export default function VideoWorkspace() {
     if (!loadVideo(file)) return;
 
     const token = ++restoreToken.current;
+
     clearGallery();
+
     setCurrentTime(0);
     setActiveTab("extract");
     setGalleryError("");
@@ -74,22 +98,31 @@ export default function VideoWorkspace() {
 
       const restoredFrames = records.map((record) => {
         const url = URL.createObjectURL(record.blob);
+
         frameUrls.current.set(record.id, url);
-        return { ...record, url };
+
+        return {
+          ...record,
+          url
+        };
       });
 
       setFrames(restoredFrames);
     } catch (storageError) {
       if (token === restoreToken.current) {
-        setGalleryError(`Could not restore gallery: ${storageError.message}`);
+        setGalleryError(
+          `Could not restore gallery: ${storageError.message}`
+        );
       }
     }
   }
 
   function handleRemoveVideo() {
     restoreToken.current++;
+
     clearGallery();
     clearVideo();
+
     setCurrentTime(0);
     setActiveTab("extract");
     setGalleryError("");
@@ -98,11 +131,15 @@ export default function VideoWorkspace() {
 
   function handleLoadedMetadata(event) {
     handleMetadataLoaded(event);
-    setCurrentTime(event.currentTarget.currentTime || 0);
+
+    setCurrentTime(
+      event.currentTarget.currentTime || 0
+    );
   }
 
   function handleSeek(value) {
     const player = videoRef.current;
+
     if (!player) return;
 
     player.currentTime = value;
@@ -116,11 +153,18 @@ export default function VideoWorkspace() {
       frameUrls.current.set(frame.id, frame.url);
     });
 
-    setFrames((previous) => [...previous, ...newFrames]);
+    setFrames((previous) => [
+      ...previous,
+      ...newFrames
+    ]);
+
     setGalleryError("");
 
     try {
-      await saveFrameRecords(getVideoKey(video.file), newFrames);
+      await saveFrameRecords(
+        getVideoKey(video.file),
+        newFrames
+      );
     } catch (storageError) {
       setGalleryError(
         `Images are available for this session, but could not be saved permanently: ${storageError.message}`
@@ -130,6 +174,7 @@ export default function VideoWorkspace() {
 
   async function handleSingleCapture() {
     const player = videoRef.current;
+
     if (!player || isCapturing) return;
 
     setIsCapturing(true);
@@ -138,7 +183,9 @@ export default function VideoWorkspace() {
 
     try {
       const frame = await captureCurrentFrame(player);
+
       await addFramesToGallery([frame]);
+
       setCaptureStatus("Frame added to gallery.");
     } catch (captureError) {
       setCaptureStatus(captureError.message);
@@ -147,12 +194,30 @@ export default function VideoWorkspace() {
     }
   }
 
-  async function handleDownload(downloadFrames) {
+  // Download selected frames or the entire gallery as a ZIP.
+  async function handleDownload(downloadFrames, exportSettings) {
     setIsZipping(true);
     setGalleryError("");
 
     try {
-      await downloadFramesAsZip(downloadFrames);
+      await downloadFramesAsZip(
+        downloadFrames,
+        exportSettings
+      );
+    } catch (downloadError) {
+      setGalleryError(downloadError.message);
+    } finally {
+      setIsZipping(false);
+    }
+  }
+
+  // Download one frame using the current export settings.
+  async function handleDownloadSingle(frame, exportSettings) {
+    setIsZipping(true);
+    setGalleryError("");
+
+    try {
+      await downloadFrame(frame, exportSettings);
     } catch (downloadError) {
       setGalleryError(downloadError.message);
     } finally {
@@ -166,22 +231,34 @@ export default function VideoWorkspace() {
 
       const idSet = new Set(ids);
 
-      frames.filter((frame) => idSet.has(frame.id)).forEach((frame) => {
-        URL.revokeObjectURL(frame.url);
-        frameUrls.current.delete(frame.id);
-      });
+      frames
+        .filter((frame) => idSet.has(frame.id))
+        .forEach((frame) => {
+          URL.revokeObjectURL(frame.url);
+          frameUrls.current.delete(frame.id);
+        });
 
-      setFrames((previous) => previous.filter((frame) => !idSet.has(frame.id)));
+      setFrames((previous) =>
+        previous.filter((frame) => !idSet.has(frame.id))
+      );
+
       setGalleryError("");
+
       return true;
     } catch (deleteError) {
-      setGalleryError(`Could not delete frames: ${deleteError.message}`);
+      setGalleryError(
+        `Could not delete frames: ${deleteError.message}`
+      );
+
       return false;
     }
   }
 
   return (
-    <section className={`workspace${video ? " has-video" : ""}`} id="workspace">
+    <section
+      className={`workspace${video ? " has-video" : ""}`}
+      id="workspace"
+    >
       {!video ? (
         <>
           <header className="workspace-heading">
@@ -189,12 +266,21 @@ export default function VideoWorkspace() {
             <h2>SELECT A VIDEO TO BEGIN</h2>
           </header>
 
-          <UploadArea onFileSelected={handleFileSelected} recentVideo={recentVideo} />
+          <UploadArea
+            onFileSelected={handleFileSelected}
+            recentVideo={recentVideo}
+          />
 
-          {error && <p className="video-error" role="alert">{error}</p>}
+          {error && (
+            <p className="video-error" role="alert">
+              {error}
+            </p>
+          )}
         </>
       ) : (
         <>
+          {/* Workspace header */}
+
           <header className="workspace-header">
             <div className="workspace-heading">
               <span>VIDEO WORKSPACE</span>
@@ -202,7 +288,10 @@ export default function VideoWorkspace() {
             </div>
 
             <div className="workspace-actions">
-              <UploadArea compact onFileSelected={handleFileSelected} />
+              <UploadArea
+                compact
+                onFileSelected={handleFileSelected}
+              />
 
               <button
                 className="remove-video-button"
@@ -214,6 +303,8 @@ export default function VideoWorkspace() {
               </button>
             </div>
           </header>
+
+          {/* Video player and metadata */}
 
           <div className="video-layout">
             <section className="video-main">
@@ -227,41 +318,78 @@ export default function VideoWorkspace() {
                   playsInline
                   preload="metadata"
                   onLoadedMetadata={handleLoadedMetadata}
-                  onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-                  onSeeked={(event) => setCurrentTime(event.currentTarget.currentTime)}
+                  onTimeUpdate={(event) =>
+                    setCurrentTime(
+                      event.currentTarget.currentTime
+                    )
+                  }
+                  onSeeked={(event) =>
+                    setCurrentTime(
+                      event.currentTarget.currentTime
+                    )
+                  }
                   onError={handlePlaybackError}
                 />
-                <figcaption>{video.file.name}</figcaption>
+
+                <figcaption>
+                  {video.file.name}
+                </figcaption>
               </figure>
             </section>
 
             <aside className="video-information">
               <h3>VIDEO DETAILS</h3>
+
               <dl className="metadata-list">
                 <div>
                   <dt>DURATION</dt>
-                  <dd>{metadata ? formatDuration(metadata.duration) : "Reading..."}</dd>
+                  <dd>
+                    {metadata
+                      ? formatDuration(metadata.duration)
+                      : "Reading..."}
+                  </dd>
                 </div>
+
                 <div>
                   <dt>RESOLUTION</dt>
-                  <dd>{metadata ? `${metadata.width} × ${metadata.height}` : "Reading..."}</dd>
+                  <dd>
+                    {metadata
+                      ? `${metadata.width} × ${metadata.height}`
+                      : "Reading..."}
+                  </dd>
                 </div>
+
                 <div>
                   <dt>FILE SIZE</dt>
-                  <dd>{formatFileSize(video.file.size)}</dd>
+                  <dd>
+                    {formatFileSize(video.file.size)}
+                  </dd>
                 </div>
+
                 <div>
                   <dt>FORMAT</dt>
-                  <dd>{video.file.name.split(".").pop().toUpperCase()}</dd>
+                  <dd>
+                    {video.file.name
+                      .split(".")
+                      .pop()
+                      .toUpperCase()}
+                  </dd>
                 </div>
               </dl>
             </aside>
           </div>
 
-          <nav className="workspace-tabs" aria-label="Video tools">
+          {/* Workspace tabs */}
+
+          <nav
+            className="workspace-tabs"
+            aria-label="Video tools"
+          >
             <button
               type="button"
-              className={`workspace-tab${activeTab === "extract" ? " active" : ""}`}
+              className={`workspace-tab${
+                activeTab === "extract" ? " active" : ""
+              }`}
               aria-pressed={activeTab === "extract"}
               onClick={() => setActiveTab("extract")}
             >
@@ -270,7 +398,9 @@ export default function VideoWorkspace() {
 
             <button
               type="button"
-              className={`workspace-tab${activeTab === "single" ? " active" : ""}`}
+              className={`workspace-tab${
+                activeTab === "single" ? " active" : ""
+              }`}
               aria-pressed={activeTab === "single"}
               onClick={() => setActiveTab("single")}
             >
@@ -279,13 +409,17 @@ export default function VideoWorkspace() {
 
             <button
               type="button"
-              className={`workspace-tab${activeTab === "gallery" ? " active" : ""}`}
+              className={`workspace-tab${
+                activeTab === "gallery" ? " active" : ""
+              }`}
               aria-pressed={activeTab === "gallery"}
               onClick={() => setActiveTab("gallery")}
             >
               Gallery <span>{frames.length}</span>
             </button>
           </nav>
+
+          {/* Bulk frame extraction */}
 
           {activeTab === "extract" && metadata && (
             <FrameExtractor
@@ -295,6 +429,8 @@ export default function VideoWorkspace() {
               onComplete={addFramesToGallery}
             />
           )}
+
+          {/* Single-frame capture */}
 
           {activeTab === "single" && metadata && (
             <SingleFrameCapture
@@ -307,17 +443,24 @@ export default function VideoWorkspace() {
             />
           )}
 
+          {/* Frame gallery */}
+
           {activeTab === "gallery" && (
             <FrameGallery
               frames={frames}
               onDownload={handleDownload}
+              onDownloadSingle={handleDownloadSingle}
               onDeleteSelected={handleDeleteSelected}
               isZipping={isZipping}
               error={galleryError}
             />
           )}
 
-          {error && <p className="video-error" role="alert">{error}</p>}
+          {error && (
+            <p className="video-error" role="alert">
+              {error}
+            </p>
+          )}
         </>
       )}
     </section>
