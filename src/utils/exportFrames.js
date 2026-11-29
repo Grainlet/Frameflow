@@ -204,7 +204,7 @@ export async function downloadFramesAsZip(frames, settings = {}) {
 
   const zip = new JSZip();
 
-  // Process frames one at a time to avoid excessive memory usage.
+
   for (const frame of frames) {
     const exported = await prepareFrameForExport(frame, settings);
 

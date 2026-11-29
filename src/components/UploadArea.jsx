@@ -90,7 +90,7 @@ export default function UploadArea({
       {!compact && recentVideo?.name && (
         <p className="recent-video">
           RECENT FILE <span>{recentVideo.name}</span>
-          <span className="recent-note">Select it again to reopen.</span>
+          <span className="recent-note">If you like the project, don't forget to star it on GitHub!</span>
         </p>
       )}
     </>

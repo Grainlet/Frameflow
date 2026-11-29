@@ -1826,7 +1826,7 @@ button.frame-lightbox-download:disabled {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #ffffff;
+  background: #f8f8f5;
 }
 
 .intro-video {
@@ -1838,7 +1838,7 @@ button.frame-lightbox-download:disabled {
   max-width: 800px;     
   max-height: 80vh;     
   object-fit: contain;
-  background: #ffffff;
+  background: #f8f8f5;
 }
 
 .intro-overlay.is-exiting {
@@ -1864,7 +1864,6 @@ button.frame-lightbox-download:disabled {
   object-fit: contain;
   object-position: left center;
 }
-/* Dual-handle extraction range */
 
 .extract-range-block {
   margin-top: 25px;
@@ -2194,7 +2193,6 @@ button.frame-lightbox-download:disabled {
   margin: 0;
 }
 
-/* Responsive adjustments */
 
 @media (max-width: 520px) {
   .brand-logo {
@@ -2224,9 +2222,6 @@ button.frame-lightbox-download:disabled {
 }
 
 
-/* ==========================================
-   FRAMEFLOW — EDITORIAL REDESIGN
-   ========================================== */
 
 :root {
   --background: #f8f8f5;
@@ -2237,7 +2232,6 @@ button.frame-lightbox-download:disabled {
   --line: #dedfd8;
 }
 
-/* Base */
 
 html {
   scroll-behavior: smooth;
@@ -2260,7 +2254,6 @@ select {
   background: var(--accent);
 }
 
-/* Header */
 
 .site-header {
   width: min(1320px, calc(100% - 100px));
@@ -2281,7 +2274,7 @@ select {
 .brand-logo {
   display: block;
   width: auto;
-  height: 31px;
+  height: 112px;
   max-width: 160px;
   object-fit: contain;
   object-position: left center;

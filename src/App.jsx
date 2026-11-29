@@ -16,7 +16,7 @@ function Header() {
       <nav aria-label="Main navigation">
         <ul className="nav-links">
           <li><a href="#workspace">Editor</a></li>
-          <li><a href="#features">Capabilities</a></li>
+          <li><a href="#features">Features</a></li>
           <li><a href="#footer">About</a></li>
         </ul>
       </nav>
@@ -32,7 +32,7 @@ function Hero() {
   return (
     <section className="hero">
       <div className="hero-main">
-        <p className="hero-kicker">VIDEO FRAME EXTRACTION TOOL</p>
+        <p className="hero-kicker">FRAME EXTRACTOR</p>
 
         <h1>
           Find the exact
@@ -49,13 +49,12 @@ function Hero() {
 
       <div className="hero-description">
         <p>
-          Move through your videos, find the moment you need,
-          and save it as an image. FRAMEFLOW gives you precise
-          control over individual frames and entire sections.
+          Move through your videos, find the frame you need,
+          and save it as an image.
         </p>
 
         <span>
-          Your video is processed locally in your browser.
+    
         </span>
       </div>
     </section>
@@ -66,7 +65,6 @@ function Features() {
   return (
     <section className="feature-section" id="features">
       <div className="feature-intro">
-        <p>THE TOOLKIT</p>
         <h2>Everything you need to get the frame.</h2>
       </div>
 

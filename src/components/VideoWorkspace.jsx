@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
@@ -262,8 +261,8 @@ export default function VideoWorkspace() {
       {!video ? (
         <>
           <header className="workspace-heading">
-            <span>VIDEO WORKSPACE</span>
-            <h2>SELECT A VIDEO TO BEGIN</h2>
+            <span></span>
+            <h2>UPLOAD YOUR VIDEO</h2>
           </header>
 
           <UploadArea
@@ -279,7 +278,6 @@ export default function VideoWorkspace() {
         </>
       ) : (
         <>
-          {/* Workspace header */}
 
           <header className="workspace-header">
             <div className="workspace-heading">
@@ -304,7 +302,6 @@ export default function VideoWorkspace() {
             </div>
           </header>
 
-          {/* Video player and metadata */}
 
           <div className="video-layout">
             <section className="video-main">
@@ -379,8 +376,6 @@ export default function VideoWorkspace() {
             </aside>
           </div>
 
-          {/* Workspace tabs */}
-
           <nav
             className="workspace-tabs"
             aria-label="Video tools"
@@ -419,8 +414,6 @@ export default function VideoWorkspace() {
             </button>
           </nav>
 
-          {/* Bulk frame extraction */}
-
           {activeTab === "extract" && metadata && (
             <FrameExtractor
               key={video.url}
@@ -441,8 +434,6 @@ export default function VideoWorkspace() {
               status={captureStatus}
             />
           )}
-
-          {/* Frame gallery */}
 
           {activeTab === "gallery" && (
             <FrameGallery
