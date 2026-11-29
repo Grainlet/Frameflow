@@ -10,6 +10,45 @@
 
 Frameflow is a browser-based video frame tool. Load a video, move through it frame by frame, capture a single moment, or extract a set of frames from a chosen section.
 
+##The idea
+
+I wanted to build a simple tool that makes finding and extracting specific frames from videos easier. Most of the time, getting a particular frame requires manually pausing, taking screenshots, or working through a video editor. Frameflow brings these features together in one browser-based tool.
+
+The goal was to make frame extraction precise and convenient, with individual frame navigation, singleframe capture, range extraction, a gallery to manage captures, and flexible export settings
+
+##Problems and struggles
+
+One of the biggest challenges was working with video directly in the browser. Different browsers and devices support different video formats and codecs, so not every video plays or processes the same way
+
+Getting accurate frameframe navigation and making sure captures matched the selected timestamp also required attention. I had to work through issues involving video seeking, frame extraction, export quality, and handling multiple captures
+
+Building the gallery and batch export system was another challenge. I wanted users to be able to preview, sort, select, and export multiple frames without making the interface complicated.
+
+There were also development and integration issues along the way, particularly with Vite, browser APIs, and video-processing compatibility. Solving these problems helped me understand browser-based media handling much better.
+
+##Tech stack
+
+React — building the user interface and components
+
+Vite — development environment and production builds
+
+JavaScript — application logic and video handling
+
+Lucide React — interface icons
+
+JSZip — packaging multiple captured frames for download
+
+File API — loading videos from the user's device
+
+HTML Video API — video playback and seeking
+
+Canvas API — capturing and exporting video frames
+
+IndexedDB — browser-side storage
+
+## AI - DISCLOSURE
+No AI was used directly in the making of frameflow, however GPT was used to debug some crtical core mechanism errors which i could not find a solution online
+
 ## What it does
 
 - **Framebyframe navigation** — move through a video one frame at a timein either direction
@@ -65,15 +104,6 @@ Vite will print the local address in the terminal, usually `http://localhost:517
 | `npm run preview` | Preview the production build locally. |
 | `npm run lint` | Run ESLint. |
 | `npm run deploy` | Build and publish `dist/` using `gh-pages`. |
-
-## Built with
-
-- [React](https://react.dev/) — interface
-- [Canva](https://www.canva.com/) — Logo Design
-- [Vite](https://vite.dev/) — development server and build tool
-- [Lucide React](https://lucide.dev/) — interface icons
-- [JSZip](https://stuk.github.io/jszip/) — packaged frame downloads
-- Browser File, Video, Canvas, and IndexedDB APIs — local video handling, frame capture, and browser storage
 
 ---
 
