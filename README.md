@@ -1,6 +1,6 @@
 <div align="center">
   <h1>Frameflow</h1>
-  <img src="https://i.ibb.co/1JrsLK8Z/Frame-Flow.jpg" alt="Frameflow logo" width="220" />
+  <img src="https://i.ibb.co/1JrsLK8Z/Frame-Flow-6.jpg" alt="Frameflow logo" width="220" />
   <p>Find the frame you want. Save it at the quality you need.</p>
 </div>
 
