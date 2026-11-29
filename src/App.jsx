@@ -1,37 +1,6 @@
-import { useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import VideoWorkspace from "./components/VideoWorkspace";
-
-const features = [
-  { number: "01", title: "FRAME BY FRAME", className: "blue" },
-  { number: "02", title: "PRECISE CAPTURE", className: "pink" },
-  { number: "03", title: "FULL RESOLUTION", className: "orange" },
-  { number: "04", title: "QUICK EXPORT", className: "green" }
-];
-
-function IntroAnimation({ onFinish, onError, isExiting, onAnimationEnd }) {
-  return (
-    <div
-      className={`intro-overlay${isExiting ? " is-exiting" : ""}`}
-      aria-label="FRAMEFLOW introduction"
-      onAnimationEnd={onAnimationEnd}
-    >
-      <video
-        className="intro-video"
-        src="/assets/FrameFlow.mp4"
-        autoPlay
-        muted
-        playsInline
-        preload="auto"
-        controls={false}
-        disablePictureInPicture
-        onEnded={onFinish}
-        onError={onError}
-        aria-label="FRAMEFLOW intro animation"
-      />
-    </div>
-  );
-}
+import { useState } from 'react';
 
 function Header() {
   return (
@@ -39,21 +8,21 @@ function Header() {
       <a className="brand" href="/" aria-label="FRAMEFLOW home">
         <img
           className="brand-logo"
-          src="/assets/FrameFlow.svg"
+          src="assets/FrameFlow.svg"
           alt="FRAMEFLOW"
         />
       </a>
 
       <nav aria-label="Main navigation">
         <ul className="nav-links">
-          <li><a href="#workspace">Studio</a></li>
-          <li><a href="#features">Features</a></li>
+          <li><a href="#workspace">Editor</a></li>
+          <li><a href="#features">Capabilities</a></li>
           <li><a href="#footer">About</a></li>
         </ul>
       </nav>
 
       <a className="header-button" href="#workspace">
-        Open studio <ArrowRight size={13} />
+        Open editor <ArrowRight size={14} />
       </a>
     </header>
   );
@@ -62,43 +31,70 @@ function Header() {
 function Hero() {
   return (
     <section className="hero">
-      <h1>FIND YOUR<br />PERFECT FRAME</h1>
-      <p>
-        Explore every moment of your video, frame by frame.
-        <br className="desktop-break" />
-        Capture and save the exact shot you're looking for.
-      </p>
-      <a className="primary-button" href="#workspace">
-        Start extracting <ArrowRight size={15} />
-      </a>
-    </section>
-  );
-}
+      <div className="hero-main">
+        <p className="hero-kicker">VIDEO FRAME EXTRACTION TOOL</p>
 
-function FeatureStrip() {
-  return (
-    <ul className="feature-strip" aria-label="FRAMEFLOW features">
-      <li>FRAME-BY-FRAME CONTROL</li>
-      <li>ORIGINAL RESOLUTION</li>
-      <li>LOCAL PROCESSING</li>
-      <li>PNG EXPORT</li>
-    </ul>
+        <h1>
+          Find the exact
+          <br />
+          frame in your video.
+        </h1>
+
+        <div className="hero-actions">
+          <a className="primary-button" href="#workspace">
+            Open the editor <ArrowRight size={15} />
+          </a>
+        </div>
+      </div>
+
+      <div className="hero-description">
+        <p>
+          Move through your videos, find the moment you need,
+          and save it as an image. FRAMEFLOW gives you precise
+          control over individual frames and entire sections.
+        </p>
+
+        <span>
+          Your video is processed locally in your browser.
+        </span>
+      </div>
+    </section>
   );
 }
 
 function Features() {
   return (
     <section className="feature-section" id="features">
-      <h2>EVERY FRAME. TOTAL CONTROL.</h2>
+      <div className="feature-intro">
+        <p>THE TOOLKIT</p>
+        <h2>Everything you need to get the frame.</h2>
+      </div>
 
-      <ul className="feature-grid">
-        {features.map((feature) => (
-          <li className={`feature-card ${feature.className}`} key={feature.number}>
-            <span className="feature-number">{feature.number}</span>
-            <h3>{feature.title}</h3>
-          </li>
-        ))}
-      </ul>
+      <div className="feature-list">
+        <article className="feature-row">
+          <h3>Precise navigation</h3>
+          <p>
+            Move through your video, control playback,
+            and navigate frame by frame to find the exact moment.
+          </p>
+        </article>
+
+        <article className="feature-row">
+          <h3>Range extraction</h3>
+          <p>
+            Select a start and end point, choose how many frames
+            to extract, and let FRAMEFLOW handle the rest.
+          </p>
+        </article>
+
+        <article className="feature-row">
+          <h3>Flexible exports</h3>
+          <p>
+            Export individual frames or entire collections.
+            Choose PNG or JPEG, output resolution, and image quality.
+          </p>
+        </article>
+      </div>
     </section>
   );
 }
@@ -107,24 +103,23 @@ function Footer() {
   return (
     <footer className="site-footer" id="footer">
       <span>© {new Date().getFullYear()} FRAMEFLOW</span>
+
       <span>BUILT BY <strong>GOKUL S</strong></span>
+
       <a
         href="https://github.com/Grainlet"
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Gokul's GitHub profile"
+        aria-label="FRAMEFLOW on GitHub"
       >
-        <span>GitHub</span>
-        <ArrowUpRight size={15} />
+        GitHub <ArrowUpRight size={14} />
       </a>
     </footer>
   );
 }
 
 export default function App() {
-  // The intro plays on each fresh page load.
-  // A failed or missing video is skipped.
-  const [introState, setIntroState] = useState("playing");
+const [introState, setIntroState] = useState("playing");
 
   function finishIntro() {
     setIntroState("exiting");
@@ -133,16 +128,29 @@ export default function App() {
   return (
     <>
       {introState !== "done" && (
-        <IntroAnimation
-          isExiting={introState === "exiting"}
-          onFinish={finishIntro}
-          onError={() => setIntroState("done")}
+        <div
+          className={`intro-overlay ${
+            introState === "exiting" ? "is-exiting" : ""
+          }`}
           onAnimationEnd={() => {
             if (introState === "exiting") {
               setIntroState("done");
             }
           }}
-        />
+        >
+          <video
+            className="intro-video"
+            src="assets/FrameFlow.mp4"
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            controls={false}
+            disablePictureInPicture
+            onEnded={finishIntro}
+            onError={() => setIntroState("done")}
+          />
+        </div>
       )}
 
       <div className="app-shell">
@@ -150,7 +158,6 @@ export default function App() {
 
         <main>
           <Hero />
-          <FeatureStrip />
           <Features />
           <VideoWorkspace />
         </main>
