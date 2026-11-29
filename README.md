@@ -10,13 +10,13 @@
 
 Frameflow is a browser-based video frame tool. Load a video, move through it frame by frame, capture a single moment, or extract a set of frames from a chosen section.
 
-##The idea
+## The idea
 
 I wanted to build a simple tool that makes finding and extracting specific frames from videos easier. Most of the time, getting a particular frame requires manually pausing, taking screenshots, or working through a video editor. Frameflow brings these features together in one browser-based tool.
 
 The goal was to make frame extraction precise and convenient, with individual frame navigation, singleframe capture, range extraction, a gallery to manage captures, and flexible export settings
 
-##Problems and struggles
+## Problems and struggles
 
 One of the biggest challenges was working with video directly in the browser. Different browsers and devices support different video formats and codecs, so not every video plays or processes the same way
 
@@ -26,7 +26,7 @@ Building the gallery and batch export system was another challenge. I wanted use
 
 There were also development and integration issues along the way, particularly with Vite, browser APIs, and video-processing compatibility. Solving these problems helped me understand browser-based media handling much better.
 
-##Tech stack
+## Tech stack
 
 React — building the user interface and components
 
