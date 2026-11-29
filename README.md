@@ -1,4 +1,4 @@
-div align="center">
+<div align="center">
   <h1>Frameflow</h1>
   <img src="./public/assets/FrameFlow.svg" alt="Frameflow logo" width="220" />
   <p>Find the frame you want. Save it at the quality you need.</p>
