@@ -1,9 +1,9 @@
 <div align="center">
   <h1>Frameflow</h1>
   <img src="https://i.ibb.co/ppwshBV/Frame-Flow-6.png" alt="Frameflow" width="220" />
+  <img src="https://img.shields.io/badge/Star%20The-Project!-blue?style=plastic" alt="Star The">
   <p>Find the frame you want. Save it at the quality you need.</p>
 </div>
-![Star The](https://img.shields.io/badge/Star%20The-Project!-blue?style=plastic)
 
 ---
 
