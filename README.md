@@ -12,8 +12,8 @@ Frameflow is a browser-based video frame tool. Load a video, move through it fra
 
 ## What it does
 
-- **Frame-byframe navigation** — move through a video one frame at a timein either direction
-- **Single-frame capture** — save the frame currently shown in the player
+- **Framebyframe navigation** — move through a video one frame at a timein either direction
+- **Singleframe capture** — save the frame currently shown in the player
 - **Range extraction** — choose start and end points, then set how many frames to extract from that section
 - **Frame gallery** — review captures, sort them, select multiple frames, preview them or remove the ones you do not need
 - **Export controls** — download frames as PNG or JPEG, choose an output resolution, and adjust JPEG quality
@@ -23,13 +23,13 @@ Frameflow is a browser-based video frame tool. Load a video, move through it fra
 
 ## Using Frameflow
 
-1. Open Frameflow and choose a video from your device or drag it into the upload area.
-2. Use the video player, timeline and frame-step controls to find a moment.
-3. Capture the displayed frame, or open the extraction tool to select a time range and frame count.
-4. Review your captures in the gallery. Select the frames you want to keep or export.
-5. Choose the export format and settings then download your frames.
+1. Open Frameflow and choose a video from your device or drag it into the upload area
+2. Use the video player, timeline and frame-step controls to find a moment
+3. Capture the displayed frame, or open the extraction tool to select a time range and frame count
+4. Review your captures in the gallery. Select the frames you want to keep or export
+5. Choose the export format and settings then download your frames
 
-Video playback depends on the codecs supported by the browser and device you are using.
+Video playback depends on the codecs supported by the browser and device you are using
 
 ## Local development
 
@@ -78,7 +78,7 @@ Vite will print the local address in the terminal, usually `http://localhost:517
 ---
 
 <div align="center">
-  Made by <a href="https://github.com/Grainlet">Gokul S</a>
+  Made by <a href="https://github.com/Grainlet">Gokul :)</a>
   <br />
   <a href="https://github.com/Grainlet/Frameflow">GitHub repository</a>
 </div>
