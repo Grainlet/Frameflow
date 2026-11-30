@@ -112,21 +112,21 @@ Vite will print the local address in the terminal, usually `http://localhost:517
   <tr>
     <td width="50%">
       <img src="https://i.ibb.co/NgNF3gxb/Capture.png" alt="Frameflow Home" width="100%">
-      <p align="center">Home & Video Upload</p>
+      <p align="center">Home Page</p>
     </td>
     <td width="50%">
       <img src="https://i.ibb.co/GQ3DhS1J/Capture.png" alt="Frameflow Editor" width="100%">
-      <p align="center">Video Editor</p>
+      <p align="center">Features</p>
     </td>
   </tr>
   <tr>
     <td width="50%">
       <img src="https://i.ibb.co/tMcHrBzN/Capture.png" alt="Frameflow Gallery" width="100%">
-      <p align="center">Frame Gallery</p>
+      <p align="center">Editor</p>
     </td>
     <td width="50%">
       <img src="https://i.ibb.co/4wmdHgxd/Capture.png" alt="Frameflow Export" width="100%">
-      <p align="center">Export Settings</p>
+      <p align="center">Gallery</p>
     </td>
   </tr>
 </table>
